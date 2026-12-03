@@ -1,0 +1,1987 @@
+openapi: 3.1.0
+info:
+  title: Enterprise Digital Signage CMS & Player API
+  version: 1.0.0
+  description: Contrato API-First OpenAPI 3.1 para el CMS Backoffice y los
+    reproductores Android TV (Xiaomi TV Box S).
+servers:
+  - url: http://localhost:3001
+    description: Local Development API
+  - url: http://localhost
+    description: Docker Nginx Reverse Proxy
+tags:
+  - name: Devices (Android TV Player)
+    description: Contrato estricto de emparejamiento, heartbeat, playlists y PoP
+  - name: Auth
+    description: Autenticación JWT y refresh rotativo
+  - name: Dashboard & Monitoring
+    description: KPIs de red, mapa de salud y stream SSE en vivo
+  - name: Admin Devices
+    description: Reclamación OTP, control remoto y configuración de pantallas
+  - name: Stores & Screen Groups
+    description: Sucursales geolocalizadas, importación CSV y grupos
+  - name: Media Library & Snapshots
+    description: Biblioteca multimedia SHA-256 y capturas de auditoría
+  - name: Playlists & Schedules
+    description: Composición de playlists, versionado y Dayparting
+  - name: Analytics & Cross-Matrix
+    description: Proof-of-Play, SLA de red y matriz de cobertura
+  - name: Users & Settings
+    description: Gestión RBAC, configuraciones dinámicas y retención
+components:
+  securitySchemes:
+    AdminBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Access Token para operadores del CMS Backoffice
+    DeviceBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: OpaqueToken
+      description: API Token persistente asignado al Xiaomi TV Box S tras el
+        emparejamiento OTP
+  schemas:
+    LoginRequestDto:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+      required:
+        - email
+        - password
+    RefreshTokenRequestDto:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          minLength: 10
+      required:
+        - refreshToken
+    LogoutRequestDto:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          minLength: 10
+    AuthUserDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type:
+            - string
+            - "null"
+        role:
+          type: string
+          enum:
+            - admin
+            - content_manager
+            - regional_supervisor
+            - tech_support
+            - brand_auditor
+        assignedRegion:
+          type:
+            - string
+            - "null"
+        isActive:
+          type: boolean
+      required:
+        - id
+        - fullName
+        - email
+        - phone
+        - role
+        - assignedRegion
+        - isActive
+    AuthTokensResponseDto:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        user:
+          $ref: "#/components/schemas/AuthUserDto"
+      required:
+        - accessToken
+        - refreshToken
+        - user
+    ApiErrorResponseDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - false
+        message:
+          type: string
+        errors: {}
+        timestamp:
+          type: string
+      required:
+        - success
+        - message
+        - timestamp
+    PairingRequestDto:
+      type: object
+      properties:
+        hardware_id:
+          type: string
+          minLength: 3
+          maxLength: 180
+          example: android-tv-99881122
+        mac_address:
+          type:
+            - string
+            - "null"
+          example: A4:77:33:11:22:09
+        model:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Xiaomi TV Box S (2nd Gen)
+        os_version:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Android 12 / SDK 31
+        app_version:
+          type: string
+          minLength: 1
+          maxLength: 40
+          example: 1.0.0
+        screen_resolution:
+          type: string
+          minLength: 3
+          maxLength: 40
+          example: 3840x2160
+      required:
+        - hardware_id
+        - model
+        - os_version
+        - app_version
+        - screen_resolution
+    PairingSessionCreatedDto:
+      type: object
+      properties:
+        pairing_code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          example: "849201"
+        expires_at:
+          type: string
+          format: date-time
+          example: 2026-11-27T15:15:00.000Z
+        poll_interval_seconds:
+          type: integer
+          example: 5
+      required:
+        - pairing_code
+        - expires_at
+        - poll_interval_seconds
+    PairDeviceRequestDto:
+      type: object
+      properties:
+        pairing_code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          example: "849201"
+        hardware_id:
+          type: string
+          minLength: 3
+          maxLength: 180
+        mac_address:
+          type:
+            - string
+            - "null"
+        app_version:
+          type: string
+          minLength: 1
+          maxLength: 40
+        model:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+        - pairing_code
+        - hardware_id
+        - app_version
+        - model
+    DeviceRuntimeConfigDto:
+      type: object
+      properties:
+        orientation:
+          anyOf:
+            - type: number
+              enum:
+                - 0
+            - type: number
+              enum:
+                - 90
+            - type: number
+              enum:
+                - 180
+            - type: number
+              enum:
+                - 270
+        volume:
+          type: integer
+          minimum: 0
+          maximum: 100
+        heartbeat_interval_seconds:
+          type: integer
+          minimum: 10
+          maximum: 3600
+        operating_hours_enabled:
+          type: boolean
+        operating_start_time:
+          type: string
+          example: 07:30
+        operating_end_time:
+          type: string
+          example: 22:30
+        timezone:
+          type: string
+          example: America/La_Paz
+        technician_pin:
+          type: string
+          example: "2580"
+      required:
+        - orientation
+        - volume
+        - heartbeat_interval_seconds
+        - operating_hours_enabled
+        - operating_start_time
+        - operating_end_time
+        - timezone
+        - technician_pin
+    PairDevicePendingResponseDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - PENDING
+        device_id:
+          type: "null"
+        api_token:
+          type: "null"
+        store_id:
+          type: "null"
+      required:
+        - status
+        - device_id
+        - api_token
+        - store_id
+    PairDeviceResponseDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - PAIRED
+        device_id:
+          type: string
+          format: uuid
+        device_name:
+          type: string
+        api_token:
+          type: string
+        store_id:
+          type: string
+          format: uuid
+        store_name:
+          type: string
+        config:
+          $ref: "#/components/schemas/DeviceRuntimeConfigDto"
+      required:
+        - status
+        - device_id
+        - device_name
+        - api_token
+        - store_id
+        - store_name
+        - config
+    DeviceErrorLogDto:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 80
+        message:
+          type: string
+          maxLength: 500
+        occurred_at:
+          type: string
+      required:
+        - code
+        - message
+        - occurred_at
+    HeartbeatRequestDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - PLAYING
+            - DOWNLOADING
+            - IDLE
+            - SLEEPING
+            - ERROR
+        current_playlist_version:
+          type: integer
+          minimum: 0
+        current_asset_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        storage_free_bytes:
+          type: integer
+          minimum: 0
+        storage_total_bytes:
+          type: integer
+          minimum: 0
+        ram_free_mb:
+          type: integer
+          minimum: 0
+        cpu_temp_celsius:
+          type:
+            - number
+            - "null"
+        ip_address:
+          type:
+            - string
+            - "null"
+          maxLength: 64
+        network_type:
+          type: string
+          enum:
+            - ETHERNET
+            - WIFI
+            - UNKNOWN
+          default: UNKNOWN
+        wifi_rssi_dbm:
+          type:
+            - integer
+            - "null"
+        app_version:
+          type: string
+          maxLength: 40
+        uptime_seconds:
+          type: integer
+          minimum: 0
+        download_progress_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 100
+        last_errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceErrorLogDto"
+          default: []
+      required:
+        - status
+        - current_playlist_version
+        - storage_free_bytes
+        - storage_total_bytes
+        - ram_free_mb
+        - app_version
+        - uptime_seconds
+    RemoteCommandDto:
+      type: object
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - REFRESH_PLAYLIST
+            - TAKE_SCREENSHOT
+            - IDENTIFY_SCREEN
+            - REBOOT_APP
+            - CLEAR_CACHE
+        payload:
+          type: object
+          additionalProperties: {}
+      required:
+        - command_id
+        - type
+        - payload
+    HeartbeatResponseDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+        server_time_utc:
+          type: string
+          format: date-time
+        require_playlist_refresh:
+          type: boolean
+        expected_playlist_version:
+          type: integer
+        config:
+          $ref: "#/components/schemas/DeviceRuntimeConfigDto"
+        remote_command:
+          allOf:
+            - $ref: "#/components/schemas/RemoteCommandDto"
+            - type:
+                - object
+                - "null"
+      required:
+        - status
+        - server_time_utc
+        - require_playlist_refresh
+        - expected_playlist_version
+        - config
+        - remote_command
+    TickerConfigDto:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        messages:
+          type: array
+          items:
+            type: string
+        speed_px_per_sec:
+          type: integer
+        show_clock:
+          type: boolean
+      required:
+        - enabled
+        - messages
+        - speed_px_per_sec
+        - show_clock
+    CompiledPlaylistItemDto:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        order_index:
+          type: integer
+        asset_id:
+          type: string
+          format: uuid
+        asset_type:
+          type: string
+          enum:
+            - VIDEO
+            - IMAGE
+            - WEB_URL
+        file_name:
+          type: string
+        mime_type:
+          type: string
+        download_url:
+          type: string
+        sha256:
+          type: string
+        size_bytes:
+          type: integer
+        duration_ms:
+          type: integer
+        transition:
+          type: string
+          enum:
+            - CUT
+            - CROSSFADE
+        valid_from:
+          type:
+            - string
+            - "null"
+        valid_until:
+          type:
+            - string
+            - "null"
+      required:
+        - item_id
+        - order_index
+        - asset_id
+        - asset_type
+        - file_name
+        - mime_type
+        - download_url
+        - sha256
+        - size_bytes
+        - duration_ms
+        - transition
+        - valid_from
+        - valid_until
+    CompiledScheduleDto:
+      type: object
+      properties:
+        schedule_id:
+          type: string
+          format: uuid
+        playlist_id:
+          type: string
+          format: uuid
+        playlist_name:
+          type: string
+        priority:
+          type: string
+          enum:
+            - EMERGENCY_OVERRIDE
+            - SCHEDULED_CAMPAIGN
+            - FALLBACK_BASE
+        priority_weight:
+          type: integer
+        start_date:
+          type:
+            - string
+            - "null"
+        end_date:
+          type:
+            - string
+            - "null"
+        days_of_week:
+          type: array
+          items:
+            type: integer
+        start_time:
+          type: string
+        end_time:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompiledPlaylistItemDto"
+      required:
+        - schedule_id
+        - playlist_id
+        - playlist_name
+        - priority
+        - priority_weight
+        - start_date
+        - end_date
+        - days_of_week
+        - start_time
+        - end_time
+        - items
+    DevicePlaylistManifestDto:
+      type: object
+      properties:
+        device_id:
+          type: string
+          format: uuid
+        effective_playlist_version:
+          type: integer
+        generated_at:
+          type: string
+          format: date-time
+        ticker_config:
+          $ref: "#/components/schemas/TickerConfigDto"
+        schedules:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompiledScheduleDto"
+      required:
+        - device_id
+        - effective_playlist_version
+        - generated_at
+        - ticker_config
+        - schedules
+    ProofOfPlayRecordDto:
+      type: object
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        asset_id:
+          type: string
+          format: uuid
+        playlist_id:
+          type: string
+          format: uuid
+        schedule_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        duration_played_ms:
+          type: integer
+          minimum: 0
+        completed:
+          type: boolean
+      required:
+        - event_id
+        - asset_id
+        - playlist_id
+        - started_at
+        - ended_at
+        - duration_played_ms
+        - completed
+    ProofOfPlayBatchRequestDto:
+      type: object
+      properties:
+        batch_id:
+          type: string
+          format: uuid
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProofOfPlayRecordDto"
+          minItems: 1
+          maxItems: 1000
+      required:
+        - batch_id
+        - records
+    ProofOfPlayBatchResponseDto:
+      type: object
+      properties:
+        accepted_count:
+          type: integer
+        batch_id:
+          type: string
+          format: uuid
+      required:
+        - accepted_count
+        - batch_id
+    DeviceSnapshotBase64RequestDto:
+      type: object
+      properties:
+        image_base64:
+          type: string
+          minLength: 20
+        mime_type:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
+            - image/webp
+          default: image/jpeg
+    DeviceSnapshotResponseDto:
+      type: object
+      properties:
+        snapshot_id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        snapshot_url:
+          type: string
+        captured_at:
+          type: string
+          format: date-time
+      required:
+        - snapshot_id
+        - device_id
+        - snapshot_url
+        - captured_at
+    CommandAckRequestDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - EXECUTED
+            - FAILED
+        detail:
+          type: string
+          maxLength: 1000
+      required:
+        - status
+    CommandAckResponseDto:
+      type: object
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - EXECUTED
+            - FAILED
+        acknowledged_at:
+          type: string
+          format: date-time
+      required:
+        - command_id
+        - status
+        - acknowledged_at
+    ClaimDeviceRequestDto:
+      type: object
+      properties:
+        pairingCode:
+          type: string
+          pattern: ^\d{6}$
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        storeId:
+          type: string
+          format: uuid
+        groupId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        orientation:
+          anyOf:
+            - type: number
+              enum:
+                - 0
+            - type: number
+              enum:
+                - 90
+            - type: number
+              enum:
+                - 180
+            - type: number
+              enum:
+                - 270
+          default: 0
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+      required:
+        - pairingCode
+        - name
+        - storeId
+    UpdateDeviceConfigDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        storeId:
+          type: string
+          format: uuid
+        groupId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+        orientation:
+          anyOf:
+            - type: number
+              enum:
+                - 0
+            - type: number
+              enum:
+                - 90
+            - type: number
+              enum:
+                - 180
+            - type: number
+              enum:
+                - 270
+        volume:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+        heartbeatIntervalSeconds:
+          type: integer
+          minimum: 10
+          maximum: 3600
+        operatingHoursOverride:
+          type:
+            - boolean
+            - "null"
+        operatingStartTime:
+          type:
+            - string
+            - "null"
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+        operatingEndTime:
+          type:
+            - string
+            - "null"
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+        technicianPin:
+          type: string
+          minLength: 4
+          maxLength: 12
+    EnqueueRemoteCommandDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - REFRESH_PLAYLIST
+            - TAKE_SCREENSHOT
+            - IDENTIFY_SCREEN
+            - REBOOT_APP
+            - CLEAR_CACHE
+        payload:
+          type: object
+          additionalProperties: {}
+          default: {}
+      required:
+        - type
+    CreateStoreDto:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 50
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        city:
+          type: string
+          minLength: 2
+          maxLength: 100
+        region:
+          type: string
+          minLength: 2
+          maxLength: 100
+        address:
+          type: string
+          minLength: 2
+          maxLength: 255
+        latitude:
+          type:
+            - number
+            - "null"
+          minimum: -90
+          maximum: 90
+        longitude:
+          type:
+            - number
+            - "null"
+          minimum: -180
+          maximum: 180
+        timezone:
+          type: string
+          default: America/La_Paz
+        operatingHoursEnabled:
+          type: boolean
+          default: true
+        operatingStartTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          default: 07:30
+        operatingEndTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          default: 22:30
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          default: []
+        isActive:
+          type: boolean
+          default: true
+      required:
+        - code
+        - name
+        - city
+        - region
+        - address
+        - latitude
+        - longitude
+    UpdateStoreDto:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 50
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        city:
+          type: string
+          minLength: 2
+          maxLength: 100
+        region:
+          type: string
+          minLength: 2
+          maxLength: 100
+        address:
+          type: string
+          minLength: 2
+          maxLength: 255
+        latitude:
+          type:
+            - number
+            - "null"
+          minimum: -90
+          maximum: 90
+        longitude:
+          type:
+            - number
+            - "null"
+          minimum: -180
+          maximum: 180
+        timezone:
+          type: string
+          default: America/La_Paz
+        operatingHoursEnabled:
+          type: boolean
+          default: true
+        operatingStartTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          default: 07:30
+        operatingEndTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          default: 22:30
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          default: []
+        isActive:
+          type: boolean
+          default: true
+    BulkCreateStoresDto:
+      type: object
+      properties:
+        stores:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateStoreDto"
+          minItems: 1
+          maxItems: 500
+      required:
+        - stores
+    CreateScreenGroupDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        slug:
+          type: string
+          minLength: 2
+          maxLength: 120
+          pattern: ^[a-z0-9-]+$
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 500
+        defaultOrientation:
+          anyOf:
+            - type: number
+              enum:
+                - 0
+            - type: number
+              enum:
+                - 90
+            - type: number
+              enum:
+                - 180
+            - type: number
+              enum:
+                - 270
+          default: 0
+      required:
+        - name
+    UpdateScreenGroupDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        slug:
+          type: string
+          minLength: 2
+          maxLength: 120
+          pattern: ^[a-z0-9-]+$
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 500
+        defaultOrientation:
+          anyOf:
+            - type: number
+              enum:
+                - 0
+            - type: number
+              enum:
+                - 90
+            - type: number
+              enum:
+                - 180
+            - type: number
+              enum:
+                - 270
+          default: 0
+    UploadMediaMetaDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        folder:
+          type: string
+          minLength: 1
+          maxLength: 120
+          default: General
+        tags:
+          anyOf:
+            - type: array
+              items:
+                type: string
+            - type: string
+        brandName:
+          type:
+            - string
+            - "null"
+          maxLength: 120
+        durationMs:
+          type: integer
+          minimum: 1000
+          maximum: 3600000
+        validFrom:
+          type:
+            - string
+            - "null"
+          format: date-time
+        validUntil:
+          type:
+            - string
+            - "null"
+          format: date-time
+    CreateWebWidgetDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 200
+        externalUrl:
+          type: string
+          format: uri
+        folder:
+          type: string
+          minLength: 1
+          maxLength: 120
+          default: Widgets
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+        brandName:
+          type:
+            - string
+            - "null"
+          maxLength: 120
+        suggestedAspect:
+          type: string
+          enum:
+            - 16:9
+            - 9:16
+          default: 16:9
+        durationMs:
+          type: integer
+          minimum: 1000
+          maximum: 3600000
+          default: 15000
+        validFrom:
+          type:
+            - string
+            - "null"
+          format: date-time
+        validUntil:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - name
+        - externalUrl
+    UpdateMediaAssetDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        folder:
+          type: string
+          minLength: 1
+          maxLength: 120
+        tags:
+          type: array
+          items:
+            type: string
+        brandName:
+          type:
+            - string
+            - "null"
+          maxLength: 120
+        durationMs:
+          type: integer
+          minimum: 1000
+          maximum: 3600000
+        validFrom:
+          type:
+            - string
+            - "null"
+          format: date-time
+        validUntil:
+          type:
+            - string
+            - "null"
+          format: date-time
+    TickerConfigInputDto:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: false
+        messages:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 240
+          default: []
+        speed_px_per_sec:
+          type: integer
+          minimum: 15
+          maximum: 250
+          default: 60
+        show_clock:
+          type: boolean
+          default: false
+    PlaylistItemInputDto:
+      type: object
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        orderIndex:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+        durationMs:
+          type: integer
+          minimum: 1000
+          maximum: 3600000
+          default: 10000
+        transition:
+          type: string
+          enum:
+            - CUT
+            - CROSSFADE
+          default: CUT
+        isEnabled:
+          type: boolean
+          default: true
+      required:
+        - assetId
+        - orderIndex
+    CreatePlaylistDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 500
+        layoutMode:
+          type: string
+          enum:
+            - FULLSCREEN
+            - L_BAR_TICKER
+          default: FULLSCREEN
+        tickerConfig:
+          $ref: "#/components/schemas/TickerConfigInputDto"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlaylistItemInputDto"
+          default: []
+      required:
+        - name
+    UpdatePlaylistDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 500
+        layoutMode:
+          type: string
+          enum:
+            - FULLSCREEN
+            - L_BAR_TICKER
+        tickerConfig:
+          $ref: "#/components/schemas/TickerConfigInputDto"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlaylistItemInputDto"
+        isActive:
+          type: boolean
+    ReorderPlaylistItemsDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlaylistItemInputDto"
+      required:
+        - items
+    CreateScheduleDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        playlistId:
+          type: string
+          format: uuid
+        targetType:
+          type: string
+          enum:
+            - GLOBAL
+            - DEVICE
+            - GROUP
+            - STORE
+            - REGION
+            - TAG
+        targetValue:
+          type:
+            - string
+            - "null"
+          maxLength: 160
+        priority:
+          type: string
+          enum:
+            - EMERGENCY_OVERRIDE
+            - SCHEDULED_CAMPAIGN
+            - FALLBACK_BASE
+        priorityWeight:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        startDate:
+          type:
+            - string
+            - "null"
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        endDate:
+          type:
+            - string
+            - "null"
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        daysOfWeek:
+          type: array
+          items:
+            type:
+              - integer
+              - "null"
+            minimum: 0
+            maximum: 6
+          minItems: 1
+          default:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+            - 6
+        startTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          default: 00:00
+        endTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          default: 23:59
+        isActive:
+          type: boolean
+          default: true
+      required:
+        - name
+        - playlistId
+        - targetType
+        - priority
+    UpdateScheduleDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        playlistId:
+          type: string
+          format: uuid
+        targetType:
+          type: string
+          enum:
+            - GLOBAL
+            - DEVICE
+            - GROUP
+            - STORE
+            - REGION
+            - TAG
+        targetValue:
+          type:
+            - string
+            - "null"
+          maxLength: 160
+        priority:
+          type: string
+          enum:
+            - EMERGENCY_OVERRIDE
+            - SCHEDULED_CAMPAIGN
+            - FALLBACK_BASE
+        priorityWeight:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        startDate:
+          type:
+            - string
+            - "null"
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        endDate:
+          type:
+            - string
+            - "null"
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        daysOfWeek:
+          type: array
+          items:
+            type:
+              - integer
+              - "null"
+            minimum: 0
+            maximum: 6
+          minItems: 1
+          default:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+            - 6
+        startTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          default: 00:00
+        endTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          default: 23:59
+        isActive:
+          type: boolean
+          default: true
+    UpdateSettingsDto:
+      type: object
+      properties:
+        heartbeat_interval_seconds:
+          type: integer
+          minimum: 10
+          maximum: 3600
+        offline_threshold_minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        operating_hours_enabled:
+          type: boolean
+        operating_start_time:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+        operating_end_time:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+        default_timezone:
+          type: string
+          minLength: 2
+          maxLength: 80
+        default_technician_pin:
+          type: string
+          minLength: 4
+          maxLength: 12
+        global_fallback_asset_id:
+          type: string
+          default: ""
+        storage_quota_mb:
+          type: integer
+          minimum: 100
+          maximum: 10485760
+        snapshot_webp_compression:
+          type: boolean
+        snapshot_webp_quality:
+          type: integer
+          minimum: 10
+          maximum: 100
+        pop_retention_days:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        snapshot_retention_days:
+          type: integer
+          minimum: 1
+          maximum: 3650
+    CreateUserDto:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+          maxLength: 128
+        phone:
+          type:
+            - string
+            - "null"
+        role:
+          type: string
+          enum:
+            - admin
+            - content_manager
+            - regional_supervisor
+            - tech_support
+            - brand_auditor
+        assignedRegion:
+          type:
+            - string
+            - "null"
+          maxLength: 120
+        isActive:
+          type: boolean
+          default: true
+      required:
+        - fullName
+        - email
+        - password
+        - role
+    UpdateUserDto:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+          maxLength: 128
+        phone:
+          type:
+            - string
+            - "null"
+        role:
+          type: string
+          enum:
+            - admin
+            - content_manager
+            - regional_supervisor
+            - tech_support
+            - brand_auditor
+        assignedRegion:
+          type:
+            - string
+            - "null"
+          maxLength: 120
+        isActive:
+          type: boolean
+    ToggleUserActiveDto:
+      type: object
+      properties:
+        isActive:
+          type: boolean
+      required:
+        - isActive
+  parameters: {}
+paths:
+  /api/v1/auth/login:
+    post:
+      operationId: loginUser
+      tags:
+        - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequestDto"
+      responses:
+        "200":
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AuthTokensResponseDto"
+                  timestamp:
+                    type: string
+                required:
+                  - success
+                  - message
+                  - data
+                  - timestamp
+        "401":
+          description: Credenciales inválidas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponseDto"
+  /api/v1/auth/refresh:
+    post:
+      operationId: refreshAuthToken
+      tags:
+        - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequestDto"
+      responses:
+        "200":
+          description: Token renovado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AuthTokensResponseDto"
+                  timestamp:
+                    type: string
+                required:
+                  - success
+                  - message
+                  - data
+                  - timestamp
+  /api/v1/auth/me:
+    get:
+      operationId: getCurrentUser
+      tags:
+        - Auth
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: Perfil actual
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AuthUserDto"
+                  timestamp:
+                    type: string
+                required:
+                  - success
+                  - message
+                  - data
+                  - timestamp
+  /api/v1/devices/pairing/request:
+    post:
+      operationId: requestDevicePairing
+      tags:
+        - Devices (Android TV Player)
+      summary: Solicita sesión OTP de emparejamiento de 6 dígitos para Xiaomi TV Box S
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairingRequestDto"
+      responses:
+        "201":
+          description: Código OTP de 6 dígitos generado (TTL 15 minutos)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairingSessionCreatedDto"
+        "400":
+          description: Payload inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponseDto"
+  /api/v1/devices/pair:
+    post:
+      operationId: pairDevice
+      tags:
+        - Devices (Android TV Player)
+      summary: Consulta estado del código OTP hasta que el Backoffice reclame el equipo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairDeviceRequestDto"
+      responses:
+        "200":
+          description: Dispositivo vinculado con éxito y api_token emitido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairDeviceResponseDto"
+        "202":
+          description: Emparejamiento pendiente de reclamo en el CMS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairDevicePendingResponseDto"
+        "404":
+          description: Código OTP o hardware_id inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponseDto"
+        "410":
+          description: Código OTP expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponseDto"
+  /api/v1/devices/{device_id}/heartbeat:
+    post:
+      operationId: sendDeviceHeartbeat
+      tags:
+        - Devices (Android TV Player)
+      security:
+        - DeviceBearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: device_id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeartbeatRequestDto"
+      responses:
+        "200":
+          description: Heartbeat procesado con estado de sincronización, config y comando
+            pendiente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeartbeatResponseDto"
+        "401":
+          description: Token de dispositivo inválido o revocado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponseDto"
+  /api/v1/devices/{device_id}/playlist:
+    get:
+      operationId: getDevicePlaylist
+      tags:
+        - Devices (Android TV Player)
+      security:
+        - DeviceBearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: device_id
+          in: path
+      responses:
+        "200":
+          description: Manifiesto completo de programación y URLs firmadas para evaluación
+            offline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DevicePlaylistManifestDto"
+        "401":
+          description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponseDto"
+  /api/v1/devices/{device_id}/telemetry/proof-of-play:
+    post:
+      operationId: submitProofOfPlay
+      tags:
+        - Devices (Android TV Player)
+      security:
+        - DeviceBearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: device_id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProofOfPlayBatchRequestDto"
+      responses:
+        "200":
+          description: Lote Proof-of-Play procesado de forma idempotente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProofOfPlayBatchResponseDto"
+  /api/v1/devices/{device_id}/snapshot:
+    post:
+      operationId: uploadDeviceSnapshot
+      tags:
+        - Devices (Android TV Player)
+      security:
+        - DeviceBearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: device_id
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceSnapshotBase64RequestDto"
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                snapshot:
+                  type: string
+                  format: binary
+              required:
+                - snapshot
+      responses:
+        "200":
+          description: Captura remota almacenada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceSnapshotResponseDto"
+  /api/v1/devices/{device_id}/commands/{command_id}/ack:
+    post:
+      operationId: ackDeviceCommand
+      tags:
+        - Devices (Android TV Player)
+      security:
+        - DeviceBearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: device_id
+          in: path
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: command_id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommandAckRequestDto"
+      responses:
+        "200":
+          description: Confirmación registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandAckResponseDto"
+  /api/v1/admin/devices/claim:
+    post:
+      operationId: claimDeviceByOtp
+      tags:
+        - Admin Devices
+      security:
+        - AdminBearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimDeviceRequestDto"
+      responses:
+        "200":
+          description: Pantalla vinculada exitosamente
+          content:
+            application/json:
+              schema: {}
+  /api/v1/admin/devices:
+    get:
+      operationId: listAdminDevices
+      tags:
+        - Admin Devices
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: Listado de pantallas
+  /api/v1/dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags:
+        - Dashboard & Monitoring
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: KPIs, mapa de salud y feed de alertas
+  /api/v1/dashboard/screens/stream:
+    get:
+      operationId: streamScreensLive
+      tags:
+        - Dashboard & Monitoring
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: Server-Sent Events en vivo de pantallas
+  /api/v1/dashboard/cross-matrix:
+    get:
+      operationId: getCrossMatrix
+      tags:
+        - Analytics & Cross-Matrix
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: Matriz cruzada Tiendas x Grupos de Pantallas
+  /api/v1/stores:
+    get:
+      operationId: listStores
+      tags:
+        - Stores & Screen Groups
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: Lista paginada de tiendas
+  /api/v1/media:
+    get:
+      operationId: listMediaAssets
+      tags:
+        - Media Library & Snapshots
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: Biblioteca multimedia
+  /api/v1/playlists:
+    get:
+      operationId: listPlaylists
+      tags:
+        - Playlists & Schedules
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: Listado de playlists y sus ítems
+  /api/v1/analytics/proof-of-play:
+    get:
+      operationId: getProofOfPlayAnalytics
+      tags:
+        - Analytics & Cross-Matrix
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: Auditoría Proof-of-Play y KPIs
+  /api/v1/analytics/sla:
+    get:
+      operationId: getNetworkSlaReport
+      tags:
+        - Analytics & Cross-Matrix
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: Desempeño SLA de Uptime por pantalla
+webhooks: {}

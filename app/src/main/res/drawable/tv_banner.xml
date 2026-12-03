@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- SurfaceApp dark slate background -->
+    <path
+        android:fillColor="#141820"
+        android:pathData="M0,0h320v180h-320z" />
+
+    <!-- Subtle panel card -->
+    <path
+        android:fillColor="#1D222B"
+        android:pathData="M24,24 L296,24 Q304,24 304,32 L304,148 Q304,156 296,156 L24,156 Q16,156 16,148 L16,32 Q16,24 24,24 Z" />
+
+    <!-- Primary Blue / Emerald Accent screen emblem -->
+    <path
+        android:fillColor="#135BEC"
+        android:pathData="M48,54 L120,54 Q128,54 128,62 L128,118 Q128,126 120,126 L48,126 Q40,126 40,118 L40,62 Q40,54 48,54 Z" />
+
+    <!-- Play triangle -->
+    <path
+        android:fillColor="#F2F4F8"
+        android:pathData="M74,73 L74,107 L102,90 Z" />
+
+    <!-- Live emerald dot -->
+    <path
+        android:fillColor="#17C9A8"
+        android:pathData="M156,74 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+
+    <!-- Stylized wordmark bars -->
+    <path
+        android:fillColor="#F2F4F8"
+        android:pathData="M174,69 L276,69 L276,80 L174,80 Z" />
+    <path
+        android:fillColor="#9CA3B0"
+        android:pathData="M174,94 L250,94 L250,102 L174,102 Z" />
+    <path
+        android:fillColor="#17C9A8"
+        android:pathData="M174,112 L222,112 L222,118 L174,118 Z" />
+</vector>
+
