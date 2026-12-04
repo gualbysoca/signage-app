@@ -74,7 +74,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
         }
 
         return@withLock withContext(Dispatchers.IO) {
-            val manifestUrl = AppConfig.releasesBaseUrl + AppConfig.RELEASE_MANIFEST_FILE_NAME
+            val manifestUrl = "${AppConfig.releasesBaseUrl}${AppConfig.RELEASE_MANIFEST_FILE_NAME}?cb=${System.currentTimeMillis()}"
             val request = Request.Builder()
                 .url(manifestUrl)
                 .cacheControl(CacheControl.FORCE_NETWORK)
