@@ -11,7 +11,7 @@ object CmsBaseUrlNormalizer {
 
     fun normalizeBaseUrl(rawUrl: String): String {
         val trimmed = rawUrl.trim()
-        if (trimmed.isEmpty()) return "https://signage-dev.simpler.bo/"
+        if (trimmed.isEmpty()) return "https://signage.simpler.bo/"
 
         val withScheme = if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
             trimmed

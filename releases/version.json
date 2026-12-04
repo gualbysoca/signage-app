@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "apk": "signage-1.0.1.apk",
-  "sha256": "fc758c5533f59ca82bfd40a5191b657cd64055dd06687cbd43cf72b79b661c55",
-  "notes": "Versión 1.0.1 — Prueba en vivo de autoactualización OTA"
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apk": "signage-1.0.2.apk",
+  "sha256": "efae634eb4b1f07d87ad9eaddbe30791c99d5f601733b88ac88fc4e28deed61e",
+  "notes": "Apunta por defecto a producción https://signage.simpler.bo (Cloudflare Worker + R2)"
 }

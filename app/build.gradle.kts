@@ -169,7 +169,7 @@ abstract class PrepareOpenApiSpecTask : DefaultTask() {
     }
 }
 
-val cmsBaseUrl: String = (project.findProperty("signage.cmsBaseUrl") as String?) ?: "https://signage-dev.simpler.bo/"
+val cmsBaseUrl: String = (project.findProperty("signage.cmsBaseUrl") as String?) ?: "https://signage.simpler.bo/"
 val releasesBaseUrl: String = (project.findProperty("signage.releasesBaseUrl") as String?)
     ?: "https://raw.githubusercontent.com/gualbysoca/signage-app/main/releases/"
 
@@ -235,8 +235,8 @@ android {
         applicationId = "com.signage.player"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
 
         buildConfigField("String", "DEFAULT_CMS_BASE_URL", "\"$cmsBaseUrl\"")
         buildConfigField("String", "RELEASES_BASE_URL", "\"$releasesBaseUrl\"")

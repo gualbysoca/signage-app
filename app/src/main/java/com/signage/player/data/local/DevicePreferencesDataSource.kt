@@ -40,7 +40,7 @@ class DevicePreferencesDataSource @Inject constructor(
         if (deviceId.isBlank() || plainToken.isBlank()) return@map null
 
         sessionRuntimeState.setToken(plainToken)
-        prefs[KEY_CMS_BASE_URL]?.let { sessionRuntimeState.setBaseUrl(it) }
+        sessionRuntimeState.setBaseUrl(resolveActiveBaseUrl(prefs))
 
         DeviceSession(
             deviceId = deviceId,
@@ -55,7 +55,7 @@ class DevicePreferencesDataSource @Inject constructor(
     fun observeConfig(): Flow<DeviceRuntimeConfig> = dataStore.data.map { readConfigFromPrefs(it) }
 
     fun observeCmsBaseUrl(): Flow<String> = dataStore.data.map { prefs ->
-        val url = prefs[KEY_CMS_BASE_URL] ?: AppConfig.defaultCmsBaseUrl
+        val url = resolveActiveBaseUrl(prefs)
         sessionRuntimeState.setBaseUrl(url)
         url
     }
@@ -172,7 +172,16 @@ class DevicePreferencesDataSource @Inject constructor(
         prefs[KEY_TECHNICIAN_PIN] = config.technicianPin
     }
 
+    private fun resolveActiveBaseUrl(prefs: Preferences): String {
+        val stored = prefs[KEY_CMS_BASE_URL]
+        if (stored.isNullOrBlank() || stored.equals(LEGACY_DEV_CMS_URL, ignoreCase = true)) {
+            return AppConfig.defaultCmsBaseUrl
+        }
+        return stored
+    }
+
     private companion object {
+        const val LEGACY_DEV_CMS_URL = "https://signage-dev.simpler.bo/"
         val KEY_DEVICE_ID = stringPreferencesKey("device_id")
         val KEY_DEVICE_NAME = stringPreferencesKey("device_name")
         val KEY_STORE_ID = stringPreferencesKey("store_id")
